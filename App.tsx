@@ -1,45 +1,57 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import {useEffect} from 'react';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
+import {NavigationContainer} from '@react-navigation/native';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
+import messaging from '@react-native-firebase/messaging';
+
+import BottomTabs from './src/navigation/BottomTabs';
 import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+  requestUserPermission,
+  getFCMToken,
+} from './src/services/firebase';
+import {displayNotification} from './src/services/notificationService';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+export default function App() {
+  useEffect(() => {
+    const initializeNotifications = async () => {
+      try {
+        
+        await requestUserPermission();
+
+        // Get and print FCM token
+        const token = await getFCMToken();
+        console.log('==============================');
+        console.log('FCM TOKEN:');
+        console.log(token);
+        console.log('==============================');
+      } catch (error) {
+        console.log('Notification initialization error:', error);
+      }
+    };
+
+    initializeNotifications();
+
+    
+    const unsubscribe = messaging().onMessage(async remoteMessage => {
+      console.log('Foreground Message:', remoteMessage);
+
+      await displayNotification(
+        remoteMessage.notification?.title || 'Notification',
+        remoteMessage.notification?.body || '',
+      );
+    });
+
+    return unsubscribe;
+  }, []);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{flex: 1}}>
+      <SafeAreaProvider>
+        <NavigationContainer>
+          <BottomTabs />
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;
