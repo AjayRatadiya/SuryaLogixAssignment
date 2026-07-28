@@ -5,6 +5,7 @@ import {
   StyleSheet,
   FlatList,
   StatusBar,
+  ScrollView,
 } from "react-native";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import solarData from "../services/solarData";
@@ -17,30 +18,42 @@ export default function TableScreen() {
         index % 2 === 0 ? styles.evenRow : styles.oddRow,
       ]}
     >
-      <Text style={[styles.cell, styles.id]}>
-        {item.id}
-      </Text>
-
-      <Text
-        style={[styles.cell, styles.plant]}
-        numberOfLines={1}
-      >
+      <Text style={[styles.cell, styles.id]}>{item.id}</Text>
+      <Text style={[styles.cell, styles.plant]} numberOfLines={1}>
         {item.plant}
       </Text>
-
-      <Text
-        style={[styles.cell, styles.city]}
-        numberOfLines={1}
-      >
+      <Text style={[styles.cell, styles.city]} numberOfLines={1}>
         {item.city}
       </Text>
-
       <Text style={[styles.cell, styles.energy]}>
         {item.energy}
       </Text>
-
       <Text style={[styles.cell, styles.efficiency]}>
         {item.efficiency}
+      </Text>
+      <Text style={[styles.cell, styles.capacity]}>
+        {item.capacity}
+      </Text>
+      <Text style={[styles.cell, styles.voltage]}>
+        {item.voltage}
+      </Text>
+      <Text style={[styles.cell, styles.current]}>
+        {item.current}
+      </Text>
+      <Text style={[styles.cell, styles.temperature]}>
+        {item.temperature}
+      </Text>
+      <Text style={[styles.cell, styles.irradiance]}>
+        {item.irradiance}
+      </Text>
+      <Text style={[styles.cell, styles.inverter]}>
+        {item.inverter}
+      </Text>
+      <Text style={[styles.cell, styles.status]}>
+        {item.status}
+      </Text>
+      <Text style={[styles.cell, styles.operator]} numberOfLines={1}>
+        {item.operator}
       </Text>
     </View>
   );
@@ -71,44 +84,41 @@ export default function TableScreen() {
       </View>
 
       <View style={styles.tableContainer}>
-        <View style={styles.header}>
-          <Text style={[styles.headerCell, styles.id]}>
-            ID
-          </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator>
+          <View style={{ minWidth: 1500 }}>
+            <View style={styles.header}>
+              <Text style={[styles.headerCell, styles.id]}>ID</Text>
+              <Text style={[styles.headerCell, styles.plant]}>Plant</Text>
+              <Text style={[styles.headerCell, styles.city]}>City</Text>
+              <Text style={[styles.headerCell, styles.energy]}>Energy</Text>
+              <Text style={[styles.headerCell, styles.efficiency]}>Eff.</Text>
+              <Text style={[styles.headerCell, styles.capacity]}>Capacity</Text>
+              <Text style={[styles.headerCell, styles.voltage]}>Voltage</Text>
+              <Text style={[styles.headerCell, styles.current]}>Current</Text>
+              <Text style={[styles.headerCell, styles.temperature]}>Temp</Text>
+              <Text style={[styles.headerCell, styles.irradiance]}>Irradiance</Text>
+              <Text style={[styles.headerCell, styles.inverter]}>Inverter</Text>
+              <Text style={[styles.headerCell, styles.status]}>Status</Text>
+              <Text style={[styles.headerCell, styles.operator]}>Operator</Text>
+            </View>
 
-          <Text style={[styles.headerCell, styles.plant]}>
-            Plant
-          </Text>
-
-          <Text style={[styles.headerCell, styles.city]}>
-            City
-          </Text>
-
-          <Text style={[styles.headerCell, styles.energy]}>
-            Energy
-          </Text>
-
-          <Text
-            style={[styles.headerCell, styles.efficiency]}
-          >
-            Eff.
-          </Text>
-        </View>
-
-         <FlatList
-          data={solarData}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id}
-          initialNumToRender={15}
-          maxToRenderPerBatch={15}
-          windowSize={10}
-          removeClippedSubviews
-          showsVerticalScrollIndicator={false}
-        />
+            <FlatList
+              data={solarData}
+              renderItem={renderItem}
+              keyExtractor={(item) => item.id}
+              initialNumToRender={15}
+              maxToRenderPerBatch={15}
+              windowSize={10}
+              removeClippedSubviews
+              showsVerticalScrollIndicator={false}
+            />
+          </View>
+        </ScrollView>
       </View>
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -184,30 +194,64 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: "#333",
     fontSize: 13,
+    paddingHorizontal: 8,
   },
 
   id: {
-    flex: 1,
+    width: 70,
     fontWeight: "600",
   },
 
   plant: {
-    flex: 2.3,
+    width: 170,
   },
 
   city: {
-    flex: 1.8,
+    width: 120,
   },
 
   energy: {
-    flex: 1.2,
+    width: 110,
     fontWeight: "600",
     color: "#F57C00",
   },
 
   efficiency: {
-    flex: 1,
+    width: 90,
     fontWeight: "700",
     color: "#2E7D32",
+  },
+
+  capacity: {
+    width: 110,
+  },
+
+  voltage: {
+    width: 100,
+  },
+
+  current: {
+    width: 100,
+  },
+
+  temperature: {
+    width: 110,
+  },
+
+  irradiance: {
+    width: 130,
+  },
+
+  inverter: {
+    width: 120,
+  },
+
+  status: {
+    width: 120,
+    fontWeight: "600",
+  },
+
+  operator: {
+    width: 170,
   },
 });

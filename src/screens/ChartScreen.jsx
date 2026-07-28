@@ -6,9 +6,9 @@ import {
   TouchableOpacity,
   Dimensions,
   StatusBar,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { LineChart } from 'react-native-chart-kit';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -19,15 +19,22 @@ import Animated, {
 } from 'react-native-reanimated';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CHART_HEIGHT = 270;
-const BASE_CHART_WIDTH = SCREEN_WIDTH - 56;
-const ORANGE = '#F59E0B';
+const CHART_HEIGHT = 380;
+const Y_AXIS_WIDTH = 48;
+const BASE_CHART_WIDTH = SCREEN_WIDTH - 48 - Y_AXIS_WIDTH;
+
+const PRIMARY = '#F59E0B';
+const PRIMARY_LIGHT = '#FFFBEB';
+const PRIMARY_SOFT_BG = 'rgba(245, 158, 11, 0.08)';
+const TEXT_DARK = '#0F172A';
+const TEXT_MUTED = '#64748B';
+const BORDER_COLOR = '#F1F5F9';
+
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
-
-const PREVIEW_HEIGHT = 60;
-const HANDLE_SIZE = 26;
-const MIN_WINDOW_FRACTION = 0.15;
+const PREVIEW_HEIGHT = 44;
+const HANDLE_SIZE = 22;
+const MIN_WINDOW_FRACTION = 0.2;
 
 const RANGES = ['1D', '7D', '1M', '3M', '1Y', 'All'];
 
@@ -83,7 +90,7 @@ function clamp(val, min, max) {
   return Math.min(Math.max(val, min), max);
 }
 
-export default function ChartScreen() {
+export default function PremiumChartScreen() {
   const [selectedRange, setSelectedRange] = useState('7D');
   const [selectedPoint, setSelectedPoint] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -93,8 +100,8 @@ export default function ChartScreen() {
   const translateX = useSharedValue(0);
   const savedTranslateX = useSharedValue(0);
 
-  const leftX = useSharedValue(HANDLE_SIZE / 2);
-  const rightX = useSharedValue(BASE_CHART_WIDTH - HANDLE_SIZE / 2);
+  const leftX = useSharedValue(0);
+  const rightX = useSharedValue(BASE_CHART_WIDTH);
   const startLeftX = useSharedValue(0);
   const startRightX = useSharedValue(0);
 
@@ -107,6 +114,17 @@ export default function ChartScreen() {
     }),
     [dataset],
   );
+
+  const maxVal = Math.max(...dataset.values);
+  const yAxisTicks = useMemo(() => {
+    return [
+      Math.round(maxVal),
+      Math.round(maxVal * 0.75),
+      Math.round(maxVal * 0.5),
+      Math.round(maxVal * 0.25),
+      0,
+    ];
+  }, [maxVal]);
 
   const activePoint =
     selectedPoint ?? {
@@ -121,8 +139,8 @@ export default function ChartScreen() {
     savedScale.value = 1;
     translateX.value = withTiming(0);
     savedTranslateX.value = 0;
-    leftX.value = withTiming(HANDLE_SIZE / 2);
-    rightX.value = withTiming(BASE_CHART_WIDTH - HANDLE_SIZE / 2);
+    leftX.value = withTiming(0);
+    rightX.value = withTiming(BASE_CHART_WIDTH);
   };
 
   useEffect(() => {
@@ -157,8 +175,11 @@ export default function ChartScreen() {
     });
 
   const panGesture = Gesture.Pan()
+    .onStart(() => {
+      savedTranslateX.value = translateX.value;
+    })
     .onUpdate(e => {
-      const maxOffset = (BASE_CHART_WIDTH * (scale.value - 1)) / 2;
+      const maxOffset = (BASE_CHART_WIDTH * (scale.value - 1)) / 2 + 50;
       translateX.value = clamp(
         savedTranslateX.value + e.translationX,
         -maxOffset,
@@ -172,7 +193,7 @@ export default function ChartScreen() {
   const composedChartGesture = Gesture.Simultaneous(pinchGesture, panGesture);
 
   const animatedChartStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }, { scale: scale.value }],
+    transform: [{ translateX: translateX.value }, { scaleX: scale.value }],
   }));
 
   const leftHandleGesture = Gesture.Pan()
@@ -230,17 +251,20 @@ export default function ChartScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <StatusBar backgroundColor="#F5F7FA" barStyle="dark-content" />
+      <StatusBar backgroundColor="#F8FAFC" barStyle="dark-content" />
 
       <View style={styles.header}>
         <View>
           <Text style={styles.company}>SuryaLogix</Text>
           <Text style={styles.subtitle}>Solar Monitoring Dashboard</Text>
-          <Text style={styles.lastUpdated}>Updated 2 mins ago</Text>
+          <View style={styles.liveBadgeRow}>
+            <View style={styles.liveDot} />
+            <Text style={styles.lastUpdated}>Updated 2 mins ago</Text>
+          </View>
         </View>
 
         <View style={styles.logoCircle}>
-          <MaterialIcons name="solar-power" size={32} color={ORANGE} />
+          <MaterialIcons name="solar-power" size={28} color={PRIMARY} />
         </View>
       </View>
 
@@ -252,132 +276,176 @@ export default function ChartScreen() {
               {selectedRange === '7D' ? 'Last 7 Days' : `Range: ${selectedRange}`}
             </Text>
           </View>
-        </View>
 
-        <View style={styles.controlsRow}>
-          <TouchableOpacity style={styles.iconButton} onPress={zoomIn}>
-            <MaterialIcons name="zoom-in" size={20} color="#444" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton} onPress={zoomOut}>
-            <MaterialIcons name="zoom-out" size={20} color="#444" />
-          </TouchableOpacity>
-          <View>
-            <TouchableOpacity
-              style={styles.dropdown}
-              onPress={() => setDropdownOpen(open => !open)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.dropdownText}>{selectedRange}</Text>
-              <MaterialIcons
-                name={dropdownOpen ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
-                size={18}
-                color="#444"
-              />
+          <View style={styles.controlsRow}>
+            <TouchableOpacity style={styles.iconButton} onPress={zoomIn}>
+              <MaterialIcons name="add" size={18} color={TEXT_DARK} />
             </TouchableOpacity>
+            <TouchableOpacity style={styles.iconButton} onPress={zoomOut}>
+              <MaterialIcons name="remove" size={18} color={TEXT_DARK} />
+            </TouchableOpacity>
+            <View>
+              <TouchableOpacity
+                style={styles.dropdown}
+                onPress={() => setDropdownOpen(open => !open)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.dropdownText}>{selectedRange}</Text>
+                <MaterialIcons
+                  name={dropdownOpen ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
+                  size={16}
+                  color={TEXT_DARK}
+                />
+              </TouchableOpacity>
 
-            {dropdownOpen && (
-              <View style={styles.dropdownMenu}>
-                {RANGES.map(r => (
-                  <TouchableOpacity
-                    key={r}
-                    style={styles.dropdownMenuItem}
-                    onPress={() => {
-                      handleRangeChange(r);
-                      setDropdownOpen(false);
-                    }}
-                  >
-                    <Text
-                      style={[
-                        styles.dropdownMenuItemText,
-                        selectedRange === r && styles.dropdownMenuItemTextActive,
-                      ]}
+              {dropdownOpen && (
+                <View style={styles.dropdownMenu}>
+                  {RANGES.map(r => (
+                    <TouchableOpacity
+                      key={r}
+                      style={styles.dropdownMenuItem}
+                      onPress={() => {
+                        handleRangeChange(r);
+                        setDropdownOpen(false);
+                      }}
                     >
-                      {r}
-                    </Text>
-                    {selectedRange === r && (
-                      <MaterialIcons name="check" size={16} color={ORANGE} />
-                    )}
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
+                      <Text
+                        style={[
+                          styles.dropdownMenuItemText,
+                          selectedRange === r && styles.dropdownMenuItemTextActive,
+                        ]}
+                      >
+                        {r}
+                      </Text>
+                      {selectedRange === r && (
+                        <MaterialIcons name="check" size={14} color={PRIMARY} />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </View>
           </View>
         </View>
 
         <Text style={styles.kwhLabel}>kWh</Text>
 
-        <View style={styles.chartClip}>
-          <GestureDetector gesture={composedChartGesture}>
-            <Animated.View style={animatedChartStyle}>
-              <LineChart
-                data={chartData}
-                width={BASE_CHART_WIDTH}
-                height={CHART_HEIGHT}
-                withInnerLines
-                withOuterLines={false}
-                withShadow={false}
-                bezier
-                fromZero={false}
-                onDataPointClick={({ index, value, x, y }) =>
-                  setSelectedPoint({ index, value, x, y })
-                }
-                chartConfig={{
-                  backgroundGradientFrom: '#fff',
-                  backgroundGradientTo: '#fff',
-                  decimalPlaces: 0,
-                  color: (opacity = 1) => `rgba(245,158,11,${opacity})`,
-                  labelColor: (opacity = 1) => `rgba(107,114,128,${opacity})`,
-                  propsForDots: { r: '5', strokeWidth: '2', stroke: ORANGE },
-                  propsForBackgroundLines: { stroke: '#EEE', strokeDasharray: '4' },
-                  fillShadowGradient: ORANGE,
-                  fillShadowGradientOpacity: 0.25,
-                }}
-                style={styles.chart}
-              />
+        <View style={styles.graphWrapper}>
+          <View style={styles.yAxisContainer}>
+            {yAxisTicks.map((tick, i) => (
+              <Text key={i} style={styles.yAxisLabel}>
+                {tick >= 1000 ? `${(tick / 1000).toFixed(1)}k` : tick}
+              </Text>
+            ))}
+          </View>
 
-              {activePoint.x != null && (
-                <>
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      styles.dashedLine,
-                      {
-                        left: activePoint.x,
-                        top: activePoint.y,
-                        height: CHART_HEIGHT - activePoint.y - 30,
-                      },
-                    ]}
-                  />
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      styles.tooltip,
-                      {
-                        left: Math.max(8, activePoint.x - 65),
-                        top: Math.max(0, activePoint.y - 60),
-                      },
-                    ]}
-                  >
-                    <Text style={styles.tooltipDate}>
-                      {dataset.dates[activePoint.index]}
-                    </Text>
-                    <View style={styles.tooltipValueRow}>
-                      <View style={styles.tooltipDot} />
-                      <Text style={styles.tooltipValue}>
-                        {activePoint.value.toLocaleString()} kWh
+          <View style={styles.chartClip}>
+            <GestureDetector gesture={composedChartGesture}>
+              <Animated.View style={animatedChartStyle}>
+                <LineChart
+                  data={chartData}
+                  width={BASE_CHART_WIDTH + Y_AXIS_WIDTH}
+                  height={CHART_HEIGHT}
+                  withInnerLines
+                  withOuterLines={false}
+                  withVerticalLabels={false}
+                  withHorizontalLabels={false}
+                  withShadow={true}
+                  bezier
+                  fromZero
+                  onDataPointClick={({ index, value, x, y }) =>
+                    setSelectedPoint({ index, value, x, y })
+                  }
+                  chartConfig={{
+                    backgroundColor: '#FFFFFF',
+                    backgroundGradientFrom: '#FFFFFF',
+                    backgroundGradientTo: '#FFFFFF',
+                    decimalPlaces: 0,
+                    color: (opacity = 1) => `rgba(245, 158, 11, ${opacity})`,
+                    labelColor: () => TEXT_MUTED,
+                    style: { borderRadius: 16 },
+                    propsForDots: {
+                      r: '5',
+                      strokeWidth: '2.5',
+                      stroke: '#FFFFFF',
+                      fill: PRIMARY,
+                    },
+                    propsForBackgroundLines: {
+                      stroke: '#F1F5F9',
+                      strokeDasharray: '0',
+                    },
+                    fillShadowGradientFrom: PRIMARY,
+                    fillShadowGradientFromOpacity: 0.35,
+                    fillShadowGradientTo: PRIMARY,
+                    fillShadowGradientToOpacity: 0.0,
+                  }}
+                  style={styles.chart}
+                />
+
+                {activePoint.x != null && (
+                  <>
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        styles.dashedLine,
+                        {
+                          left: activePoint.x - 40,
+                          top: activePoint.y,
+                          height: CHART_HEIGHT - activePoint.y - 20,
+                        },
+                      ]}
+                    />
+
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        styles.activePointGlow,
+                        {
+                          left: activePoint.x - 46,
+                          top: activePoint.y - 6,
+                        },
+                      ]}
+                    />
+
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        styles.tooltip,
+                        {
+                          left: Math.max(0, activePoint.x - 90),
+                          top: Math.max(0, activePoint.y - 60),
+                        },
+                      ]}
+                    >
+                      <Text style={styles.tooltipDate}>
+                        {dataset.dates[activePoint.index]}
                       </Text>
+                      <View style={styles.tooltipValueRow}>
+                        <View style={styles.tooltipDot} />
+                        <Text style={styles.tooltipValue}>
+                          {activePoint.value.toLocaleString()} kWh
+                        </Text>
+                      </View>
                     </View>
-                  </View>
-                </>
-              )}
-            </Animated.View>
-          </GestureDetector>
+                  </>
+                )}
+              </Animated.View>
+            </GestureDetector>
+          </View>
+        </View>
+
+        <View style={styles.xAxisContainer}>
+          {dataset.labels.map((lbl, idx) => (
+            <Text key={idx} style={styles.xAxisLabel}>
+              {lbl}
+            </Text>
+          ))}
         </View>
 
         <View style={styles.miniPreview}>
           <LineChart
             data={{ labels: [], datasets: [{ data: dataset.values }] }}
-            width={BASE_CHART_WIDTH}
+            width={BASE_CHART_WIDTH + Y_AXIS_WIDTH}
             height={PREVIEW_HEIGHT}
             withDots={false}
             withInnerLines={false}
@@ -386,11 +454,13 @@ export default function ChartScreen() {
             withVerticalLabels={false}
             bezier
             chartConfig={{
-              backgroundGradientFrom: '#fff',
-              backgroundGradientTo: '#fff',
-              color: (opacity = 1) => `rgba(245,158,11,${opacity})`,
-              fillShadowGradient: ORANGE,
-              fillShadowGradientOpacity: 0.15,
+              backgroundGradientFrom: '#F8FAFC',
+              backgroundGradientTo: '#F8FAFC',
+              color: (opacity = 1) => `rgba(245, 158, 11, ${opacity})`,
+              fillShadowGradientFrom: PRIMARY,
+              fillShadowGradientFromOpacity: 0.2,
+              fillShadowGradientTo: PRIMARY,
+              fillShadowGradientToOpacity: 0.02,
             }}
             style={styles.miniChart}
           />
@@ -402,13 +472,13 @@ export default function ChartScreen() {
 
           <GestureDetector gesture={leftHandleGesture}>
             <Animated.View style={[styles.miniHandle, leftHandleStyle]}>
-              <MaterialIcons name="drag-indicator" size={16} color="#999" />
+              <View style={styles.handlePill} />
             </Animated.View>
           </GestureDetector>
 
           <GestureDetector gesture={rightHandleGesture}>
             <Animated.View style={[styles.miniHandle, rightHandleStyle]}>
-              <MaterialIcons name="drag-indicator" size={16} color="#999" />
+              <View style={styles.handlePill} />
             </Animated.View>
           </GestureDetector>
         </View>
@@ -418,10 +488,16 @@ export default function ChartScreen() {
             <TouchableOpacity
               key={r}
               onPress={() => handleRangeChange(r)}
-              style={[styles.rangePill, selectedRange === r && styles.rangePillActive]}
+              style={[
+                styles.rangePill,
+                selectedRange === r && styles.rangePillActive,
+              ]}
             >
               <Text
-                style={[styles.rangeText, selectedRange === r && styles.rangeTextActive]}
+                style={[
+                  styles.rangeText,
+                  selectedRange === r && styles.rangeTextActive,
+                ]}
               >
                 {r}
               </Text>
@@ -436,281 +512,321 @@ export default function ChartScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F7FA',
+    backgroundColor: '#F8FAFC',
   },
-
   header: {
-    marginTop: 10,
+    marginTop: 8,
     paddingHorizontal: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-
-  company: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: ORANGE,
-  },
-
-  subtitle: {
-    marginTop: 6,
-    fontSize: 16,
-    color: '#374151',
-    fontWeight: '600',
-  },
-
-  lastUpdated: {
-    marginTop: 6,
-    fontSize: 13,
-    color: '#9CA3AF',
-  },
-
-  logoCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
-    backgroundColor: '#FFF7ED',
-    justifyContent: 'center',
     alignItems: 'center',
   },
-
+  company: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: TEXT_DARK,
+    letterSpacing: -0.5,
+  },
+  subtitle: {
+    marginTop: 1,
+    fontSize: 13,
+    color: TEXT_MUTED,
+    fontWeight: '500',
+  },
+  liveBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#10B981',
+    marginRight: 6,
+  },
+  lastUpdated: {
+    fontSize: 11,
+    color: TEXT_MUTED,
+    fontWeight: '500',
+  },
+  logoCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: PRIMARY_LIGHT,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.15)',
+  },
   card: {
-    marginHorizontal: 14,
-    marginTop: 20,
-    marginBottom: 16,
+    marginHorizontal: 16,
+    marginTop: 14,
+    marginBottom: 12,
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 16,
-
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 6,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.04,
+        shadowRadius: 16,
+      },
+      android: {
+        elevation: 3,
+      },
+    }),
   },
-
   cardTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-
   chartHeading: {
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '700',
-    color: '#111827',
+    color: TEXT_DARK,
+    letterSpacing: -0.3,
   },
-
   chartSubHeading: {
-    marginTop: 4,
-    fontSize: 14,
-    color: '#9CA3AF',
+    marginTop: 2,
+    fontSize: 12,
+    color: TEXT_MUTED,
   },
-
   controlsRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
     alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 6,
   },
-
   iconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#E2E8F0',
     justifyContent: 'center',
     alignItems: 'center',
-    marginLeft: 8,
+    marginLeft: 6,
   },
-
   dropdown: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    marginLeft: 8,
+    borderColor: '#E2E8F0',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    marginLeft: 6,
   },
-
   dropdownText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    color: '#374151',
+    color: TEXT_DARK,
     marginRight: 2,
   },
-
   dropdownMenu: {
     position: 'absolute',
-    top: 42,
+    top: 36,
     right: 0,
-    width: 110,
+    width: 96,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#E2E8F0',
     paddingVertical: 4,
-    zIndex: 20,
-
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
+    zIndex: 30,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.08,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
   },
-
   dropdownMenuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-
   dropdownMenuItemText: {
-    fontSize: 14,
-    color: '#374151',
+    fontSize: 12,
+    color: TEXT_MUTED,
+  },
+  dropdownMenuItemTextActive: {
+    color: PRIMARY,
+    fontWeight: '700',
+  },
+  kwhLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: PRIMARY,
+    marginTop: 10,
+    marginBottom: 4,
+    letterSpacing: 0.5,
+  },
+  graphWrapper: {
+    flexDirection: 'row',
+    height: CHART_HEIGHT,
+  },
+  yAxisContainer: {
+    width: Y_AXIS_WIDTH,
+    height: CHART_HEIGHT - 35,
+    justifyContent: 'space-between',
+    paddingRight: 8,
+  },
+  yAxisLabel: {
+    fontSize: 10,
+    color: TEXT_MUTED,
+    textAlign: 'right',
     fontWeight: '500',
   },
-
-  dropdownMenuItemTextActive: {
-    color: ORANGE,
-    fontWeight: '700',
-  },
-
-  kwhLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: ORANGE,
-    marginBottom: 4,
-  },
-
   chartClip: {
-    width: BASE_CHART_WIDTH,
+    flex: 1,
     height: CHART_HEIGHT,
     overflow: 'hidden',
-    borderRadius: 12,
   },
-
   chart: {
-    borderRadius: 12,
+    paddingRight: 0,
+    paddingLeft: 0,
+    marginLeft: -40,
   },
-
+  xAxisContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginLeft: Y_AXIS_WIDTH,
+    marginTop: 2,
+    paddingHorizontal: 6,
+  },
+  xAxisLabel: {
+    fontSize: 11,
+    color: TEXT_MUTED,
+    fontWeight: '500',
+  },
   dashedLine: {
     position: 'absolute',
     width: 1,
     borderLeftWidth: 1,
-    borderLeftColor: ORANGE,
+    borderLeftColor: PRIMARY,
     borderStyle: 'dashed',
   },
-
+  activePointGlow: {
+    position: 'absolute',
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: PRIMARY_LIGHT,
+    borderWidth: 2,
+    borderColor: PRIMARY,
+  },
   tooltip: {
     position: 'absolute',
-    backgroundColor: '#111827',
+    backgroundColor: '#0F172A',
     borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minWidth: 130,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minWidth: 105,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 6,
   },
-
   tooltipDate: {
-    color: '#F9FAFB',
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 4,
+    color: '#94A3B8',
+    fontSize: 10,
+    fontWeight: '500',
   },
-
   tooltipValueRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginTop: 2,
   },
-
   tooltipDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: ORANGE,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: PRIMARY,
     marginRight: 6,
   },
-
   tooltipValue: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
   },
-
   miniPreview: {
-    marginTop: 16,
+    marginTop: 14,
     height: PREVIEW_HEIGHT,
-    width: BASE_CHART_WIDTH,
-    borderRadius: 14,
-    backgroundColor: '#FAFAFA',
+    width: '100%',
+    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
     overflow: 'hidden',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-
   miniChart: {
-    borderRadius: 14,
+    marginLeft: -20,
   },
-
   selectionBand: {
     position: 'absolute',
     top: 0,
     bottom: 0,
-    backgroundColor: 'rgba(245,158,11,0.12)',
+    backgroundColor: PRIMARY_SOFT_BG,
     borderLeftWidth: 2,
     borderRightWidth: 2,
-    borderColor: ORANGE,
+    borderColor: PRIMARY,
   },
-
   miniHandle: {
     position: 'absolute',
     top: '50%',
     marginTop: -(HANDLE_SIZE / 2),
     width: HANDLE_SIZE,
     height: HANDLE_SIZE,
-    borderRadius: HANDLE_SIZE / 2,
+    borderRadius: 8,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#CBD5E1',
     justifyContent: 'center',
     alignItems: 'center',
-
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 3,
+    elevation: 2,
   },
-
+  handlePill: {
+    width: 3,
+    height: 10,
+    borderRadius: 1.5,
+    backgroundColor: '#94A3B8',
+  },
   rangeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 16,
+    marginTop: 14,
   },
-
   rangePill: {
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
+    paddingVertical: 6,
+    borderRadius: 20,
   },
-
   rangePillActive: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: PRIMARY_LIGHT,
   },
-
   rangeText: {
-    color: '#6B7280',
+    color: TEXT_MUTED,
     fontWeight: '600',
-    fontSize: 13,
+    fontSize: 12,
   },
-
   rangeTextActive: {
-    color: ORANGE,
+    color: PRIMARY,
     fontWeight: '800',
   },
 });
