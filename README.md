@@ -1,13 +1,16 @@
 # SuryaLogix Assignment
 
-A React Native CLI application developed as part of the SuryaLogix technical assignment. The application demonstrates Bottom Tab Navigation, data visualization using charts, tabular data display, and Firebase Cloud Messaging (FCM) integration for push notifications.
+A React Native CLI application developed as part of the SuryaLogix technical assignment. The application demonstrates Bottom Tab Navigation, interactive chart visualization, tabular data display, and Firebase Cloud Messaging (FCM) integration for push notifications.
 
 ---
 
 ## Features
 
 - Bottom Tab Navigation
-- Interactive Chart
+- Interactive Chart with pinch-to-zoom and drag-to-pan
+- Range selector (1D / 7D / 1M / 3M / 1Y / All) using pills and dropdown
+- Draggable brush/range-preview control for zooming and scrolling the main chart
+- Tap-to-inspect data points with an interactive value tooltip
 - Data Table
 - Firebase Cloud Messaging (FCM)
 - Local Notifications using Notifee
@@ -31,6 +34,8 @@ A React Native CLI application developed as part of the SuryaLogix technical ass
 - React Native Chart Kit
 - React Native SVG
 - React Native Vector Icons
+- React Native Gesture Handler (pinch/pan gestures on the chart)
+- React Native Reanimated (smooth, native-thread chart zoom/pan animations)
 
 ### Notifications
 - Firebase Cloud Messaging (FCM)
